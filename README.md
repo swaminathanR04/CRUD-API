@@ -1,0 +1,35 @@
+# Task API
+
+A small CRUD API for managing a to-do list, built with FastAPI. Data is stored in memory (no database) — it resets whenever the server restarts.
+
+## Setup & Run
+
+1. Create and activate a virtual environment (skip if you already have one):
+   ```
+   python -m venv venv
+   venv\Scripts\activate
+   ```
+2. Install dependencies:
+   ```
+   pip install fastapi uvicorn
+   ```
+3. Start the server:
+   ```
+   python -m uvicorn main:app --reload
+   ```
+4. The API is now running at `http://localhost:8000`.
+
+## Endpoints
+
+| Method | Path           | Description                          |
+|--------|----------------|---------------------------------------|
+| GET    | /              | API info                             |
+| GET    | /health        | Health check                         |
+| GET    | /tasks         | List all tasks                       |
+| GET    | /tasks/{id}    | Get a single task by id (404 if missing) |
+
+## Example
+
+```
+curl -i http://localhost:8000/tasks/1
+```
