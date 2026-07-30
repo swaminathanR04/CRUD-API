@@ -21,15 +21,30 @@ A small CRUD API for managing a to-do list, built with FastAPI. Data is stored i
 
 ## Endpoints
 
-| Method | Path           | Description                          |
-|--------|----------------|---------------------------------------|
-| GET    | /              | API info                             |
-| GET    | /health        | Health check                         |
-| GET    | /tasks         | List all tasks                       |
-| GET    | /tasks/{id}    | Get a single task by id (404 if missing) |
+| Method | Path        | Description                                       |
+| ------ | ----------- | ------------------------------------------------- |
+| GET    | /           | API info                                          |
+| GET    | /health     | Health check                                      |
+| GET    | /tasks      | List all tasks                                    |
+| GET    | /tasks/{id} | Get a single task by id (404 if missing)          |
+| POST   | /tasks      | Create a new task (400 if title is missing/empty) |
 
-## Example
+## Examples
+
+List all tasks:
 
 ```
-curl -i http://localhost:8000/tasks/1
+curl.exe -i http://localhost:8000/tasks
+```
+
+Get a single task by id:
+
+```
+curl.exe -i http://localhost:8000/tasks/1
+```
+
+Add a new task:
+
+```
+curl.exe -i -X POST http://localhost:8000/tasks -H "Content-Type: application/json" -d '{"title":"Buy milk"}'
 ```
