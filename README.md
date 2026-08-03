@@ -21,30 +21,49 @@ A small CRUD API for managing a to-do list, built with FastAPI. Data is stored i
 
 ## Endpoints
 
-| Method | Path        | Description                                       |
-| ------ | ----------- | ------------------------------------------------- |
-| GET    | /           | API info                                          |
-| GET    | /health     | Health check                                      |
-| GET    | /tasks      | List all tasks                                    |
-| GET    | /tasks/{id} | Get a single task by id (404 if missing)          |
-| POST   | /tasks      | Create a new task (400 if title is missing/empty) |
+| Method | Path        | Description                                                                      |
+| ------ | ----------- | -------------------------------------------------------------------------------- |
+| GET    | /           | API info                                                                         |
+| GET    | /health     | Health check                                                                     |
+| GET    | /tasks      | List all tasks                                                                   |
+| GET    | /tasks/{id} | Get a single task by id (404 if missing)                                         |
+| POST   | /tasks      | Create a new task (400 if title is missing/empty)                                |
+| PUT    | /tasks/{id} | Update a task's title and/or done (400 if body is empty/invalid, 404 if missing) |
+| DELETE | /tasks/{id} | Delete a task (204 on success, 404 if missing)                                   |
 
 ## Examples
 
 List all tasks:
 
 ```
-curl.exe -i http://localhost:8000/tasks
+curl.exe -i GET http://localhost:8000/tasks
 ```
 
 Get a single task by id:
 
 ```
-curl.exe -i http://localhost:8000/tasks/1
+curl.exe -i GET http://localhost:8000/tasks/1
 ```
 
 Add a new task:
 
 ```
-curl.exe -i -X POST http://localhost:8000/tasks -H "Content-Type: application/json" -d '{"title":"Buy milk"}'
+curl.exe -i -X POST http://localhost:8000/tasks -H "Content-Type: application/json" --% -d "{\"title\":\"Wash dishes\"}"
+
+```
+
+Update a task (mark it done). The `--%` token below is only needed on Windows PowerShell, to stop it from mangling the quotes in the JSON body:
+
+```
+curl.exe -i -X PUT http://localhost:8000/tasks/1 -H "Content-Type: application/json" --% -d "{\"done\":true}"
+curl.exe -i -X PUT http://localhost:8000/tasks/<id> -H "Content-Type: application/json" --% -d "{\"done\":true}"
+
+-- replace <id> with task id
+
+```
+
+Delete a task:
+
+```
+curl.exe -i -X DELETE http://localhost:8000/tasks/1
 ```
