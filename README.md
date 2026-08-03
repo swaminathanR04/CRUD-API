@@ -36,13 +36,25 @@ A small CRUD API for managing a to-do list, built with FastAPI. Data is stored i
 List all tasks:
 
 ```
-curl.exe -i GET http://localhost:8000/tasks
+curl.exe -i http://localhost:8000/tasks
 ```
 
 Get a single task by id:
 
 ```
-curl.exe -i GET http://localhost:8000/tasks/1
+curl.exe -i http://localhost:8000/tasks/1
+```
+
+Actual output from running the command above:
+
+```
+HTTP/1.1 200 OK
+date: Mon, 03 Aug 2026 19:42:06 GMT
+server: uvicorn
+content-length: 40
+content-type: application/json
+
+{"id":1,"title":"Buy milk","done":false}
 ```
 
 Add a new task:
@@ -71,5 +83,7 @@ curl.exe -i -X DELETE http://localhost:8000/tasks/1
 ## Swagger UI
 
 Swagger UI is a web page that reads a description of your API (an OpenAPI file) and turns it into interactive documentation.
+
+- open http://localhost:8000/docs
 
 ![Swagger UI](image.png)

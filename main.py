@@ -21,6 +21,7 @@ tasks = [
 
 @app.get("/")
 def read_root():
+    """Describes the API: name, version, and available endpoints."""
     return {
         "name": "Task API",
         "version": "1.0",
@@ -29,6 +30,7 @@ def read_root():
 
 @app.get("/health")
 def health_check():
+    """Confirms the server is up and responding."""
     return {"status": "ok"}
 
 
@@ -38,10 +40,12 @@ def health_check():
 
 @app.get("/tasks")
 def get_tasks():
+    """Returns every task in the list."""
     return tasks
 
 @app.get("/tasks/{task_id}")
 def get_task(task_id: int):
+    """Returns a single task by id, or 404 if it doesn't exist."""
     for task in tasks:
         if task["id"] == task_id:
             return task
@@ -62,6 +66,7 @@ class TaskCreate(BaseModel):
 
 @app.post("/tasks", status_code=201)
 def create_task(task: TaskCreate):
+    """Creates a new task from a title. Returns 400 if the title is missing or empty."""
     # Reject missing/blank titles with our own 400 + JSON error.
     if not task.title or not task.title.strip():
         return JSONResponse(
@@ -91,6 +96,7 @@ class TaskUpdate(BaseModel):
 
 @app.put("/tasks/{task_id}")
 def update_task(task_id: int, task: TaskUpdate):
+    """Updates a task's title and/or done status. Returns 400 for an empty/invalid body, 404 for an unknown id."""
     for t in tasks:
         if t["id"] == task_id:
             # Body must actually change something.
@@ -118,6 +124,7 @@ def update_task(task_id: int, task: TaskUpdate):
 
 @app.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int):
+    """Deletes a task by id. Returns 404 if it doesn't exist."""
     for t in tasks:
         if t["id"] == task_id:
             tasks.remove(t)
