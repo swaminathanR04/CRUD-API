@@ -67,3 +67,11 @@ Delete a task:
 ```
 curl.exe -i -X DELETE http://localhost:8000/tasks/1
 ```
+
+## Swagger UI
+
+Swagger UI is a web page that reads a description of your API (an OpenAPI file) and turns it into interactive documentation.
+
+```
+![alt text](image.png)
+```
