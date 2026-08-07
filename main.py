@@ -3,6 +3,8 @@ from fastapi import FastAPI  # the web framework itself - creates the app and ro
 from fastapi.responses import JSONResponse  # lets us return a custom status code (400/404) alongside a JSON body
 from pydantic import BaseModel  # base class for defining the shape of incoming request bodies (TaskCreate, TaskUpdate)
 
+import sqlite3  # built-in Python library for talking to SQLite databases --- W3 A2
+
 # Create FastAPI app instance
 app = FastAPI()
 
@@ -134,3 +136,35 @@ def delete_task(task_id: int):
         status_code=404,
         content={"error": f"Task {task_id} not found"},
     )
+
+# ----------------------------------------------------------- #
+# W3 A2 Connecting your CRUD to the database#
+
+
+# ---------- Stage 0: create SQLite database ----------
+
+conn = sqlite3.connect("tasks.db") # Make a connection to the SQLite database file (or create it if it doesn't exist)
+
+cursor = conn.cursor() # Create a cursor object to execute SQL commands
+
+cursor.execute("""CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY, title TEXT, done BOOLEAN)""") # Create the tasks table if it doesn't exist
+conn.commit() # Save the changes to the database
+
+cursor.execute("SELECT COUNT(*) FROM tasks")    # Check how many tasks are currently in the table
+count = cursor.fetchone()[0]                    # Fetch the count of tasks from the query result
+
+# If there are no tasks in the table, insert some default tasks
+if count == 0:
+    cursor.executemany(
+        "INSERT INTO tasks (title, done) VALUES (?, ?)",
+        [
+            ("Buy milk", False),
+            ("Do laundry", False),
+            ("Clean room", True),
+        ]
+    )
+    conn.commit() # Save the inserted default tasks to the database
+
+
+
+    
