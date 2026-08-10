@@ -36,25 +36,25 @@ def health_check():
     return {"status": "ok"}
 
 
-# ---------- Stage 2: read tasks ----------
+# ---------- Stage 2: read tasks (A1 - superseded by the SQLite versions at the bottom, kept for reference) ----------
 # Read-only endpoints: list every task, or fetch one by id.
 # Fetching a missing id returns 404 instead of an empty 200.
 
-@app.get("/tasks")
-def get_tasks():
-    """Returns every task in the list."""
-    return tasks
+# @app.get("/tasks")
+# def get_tasks():
+#     """Returns every task in the list."""
+#     return tasks
 
-@app.get("/tasks/{task_id}")
-def get_task(task_id: int):
-    """Returns a single task by id, or 404 if it doesn't exist."""
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-    return JSONResponse(
-        status_code=404,
-        content={"error": f"Task {task_id} not found"},
-    )
+# @app.get("/tasks/{task_id}")
+# def get_task(task_id: int):
+#     """Returns a single task by id, or 404 if it doesn't exist."""
+#     for task in tasks:
+#         if task["id"] == task_id:
+#             return task
+#     return JSONResponse(
+#         status_code=404,
+#         content={"error": f"Task {task_id} not found"},
+#     )
 
 
 # ---------- Stage 3: create task ----------
@@ -166,5 +166,44 @@ if count == 0:
     conn.commit() # Save the inserted default tasks to the database
 
 
+# ---------- Stage 1: database read endpoints ----------
+# Same routes as before, but now backed by SQLite instead of the in-memory list.
+# Each route opens its own short-lived connection rather than reusing the
+# module-level one above - FastAPI can run these in different threads, and
+# a sqlite3 connection can only safely be used by the thread that created it.
+
+@app.get("/tasks")
+def get_tasks():
+    """Returns every task, read live from the database."""
+    db = sqlite3.connect("tasks.db")  # open a fresh connection just for this request
+    rows = db.execute("SELECT id, title, done FROM tasks").fetchall()  # run the query - fetchall() gets every matching row at once
+    db.close()  # done reading, release the connection
+
+    # Each row comes back as a plain tuple like (1, "Buy milk", 0) - r[0], r[1], r[2]
+    # in column order - not as a dict, so we rebuild the same {id, title, done}
+    # shape the API returned in Assignment 1. SQLite has no real boolean type,
+    # so "done" is stored as 0/1 - bool(r[2]) turns that back into true/false for JSON.
+    return [{"id": r[0], "title": r[1], "done": bool(r[2])} for r in rows]
+
+@app.get("/tasks/{task_id}")
+def get_task(task_id: int):
+    """Returns a single task by id from the database, or 404 if it doesn't exist."""
+    db = sqlite3.connect("tasks.db")  # open a fresh connection just for this request
+    row = db.execute(
+        # The "?" is a parameterized placeholder - task_id is passed separately
+        # in the tuple below instead of being glued into the SQL string, which
+        # is what keeps user input from being able to break/attack the query.
+        "SELECT id, title, done FROM tasks WHERE id = ?", (task_id,)
+    ).fetchone()  # fetchone() gets a single matching row, or None if there wasn't one
+    db.close()  # done reading, release the connection
+
+    if row is None:
+        # No row matched that id - same 404 shape as Assignment 1.
+        return JSONResponse(
+            status_code=404,
+            content={"error": f"Task {task_id} not found"},
+        )
+    # row is a tuple like (1, "Buy milk", 0) - rebuild it into the usual dict shape.
+    return {"id": row[0], "title": row[1], "done": bool(row[2])}
 
     
