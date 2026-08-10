@@ -57,7 +57,7 @@ def health_check():
 #     )
 
 
-# ---------- Stage 3: create task ----------
+# ---------- Stage 3: create task (A1 - superseded by the SQLite version at the bottom, kept for reference) ----------
 # TaskCreate describes the JSON body POST /tasks expects.
 # title is optional here (rather than required) so a missing title
 # reaches our own validation below instead of being auto-rejected
@@ -66,26 +66,26 @@ def health_check():
 class TaskCreate(BaseModel):
     title: str | None = None
 
-@app.post("/tasks", status_code=201)
-def create_task(task: TaskCreate):
-    """Creates a new task from a title. Returns 400 if the title is missing or empty."""
-    # Reject missing/blank titles with our own 400 + JSON error.
-    if not task.title or not task.title.strip():
-        return JSONResponse(
-            status_code=400,
-            content={"error": "title is required"},
-        )
-
-    # New tasks always start as not done; id is one past the highest
-    # existing id (safer than len(tasks)+1 once deletes are possible).
-    next_id = max((t["id"] for t in tasks), default=0) + 1
-    new_task = {
-        "id": next_id,
-        "title": task.title,
-        "done": False
-    }
-    tasks.append(new_task)
-    return new_task
+# @app.post("/tasks", status_code=201)
+# def create_task(task: TaskCreate):
+#     """Creates a new task from a title. Returns 400 if the title is missing or empty."""
+#     # Reject missing/blank titles with our own 400 + JSON error.
+#     if not task.title or not task.title.strip():
+#         return JSONResponse(
+#             status_code=400,
+#             content={"error": "title is required"},
+#         )
+#
+#     # New tasks always start as not done; id is one past the highest
+#     # existing id (safer than len(tasks)+1 once deletes are possible).
+#     next_id = max((t["id"] for t in tasks), default=0) + 1
+#     new_task = {
+#         "id": next_id,
+#         "title": task.title,
+#         "done": False
+#     }
+#     tasks.append(new_task)
+#     return new_task
 
 
 # ---------- Stage 4: update and delete ----------
@@ -206,4 +206,35 @@ def get_task(task_id: int):
     # row is a tuple like (1, "Buy milk", 0) - rebuild it into the usual dict shape.
     return {"id": row[0], "title": row[1], "done": bool(row[2])}
 
-    
+
+# ---------- Stage 2: create task in the database ----------
+# Same validation rules as Assignment 1's POST /tasks (missing/blank title -> 400),
+# but the task is now INSERTed into SQLite instead of appended to a list, and the
+# database - not our own code - hands out the new id.
+
+@app.post("/tasks", status_code=201)
+def create_task(task: TaskCreate):
+    """Creates a new task from a title in the database. Returns 400 if the title is missing or empty."""
+    # Same validation as before: reject a missing/blank title with our own 400 + JSON error,
+    # before we ever touch the database.
+    if not task.title or not task.title.strip():
+        return JSONResponse(
+            status_code=400,
+            content={"error": "title is required"},
+        )
+
+    db = sqlite3.connect("tasks.db")  # open a fresh connection just for this request
+    cur = db.execute(
+        # INSERT adds a new row. We only supply title and done - id is left out
+        # on purpose, since it's the primary key and SQLite assigns it for us.
+        # "?" placeholders again: task.title is passed as data, not glued into the SQL text.
+        "INSERT INTO tasks (title, done) VALUES (?, ?)",
+        (task.title, False),  # new tasks always start as not done
+    )
+    db.commit()  # writes aren't saved to disk until you commit
+    new_id = cur.lastrowid  # the id SQLite auto-generated for the row we just inserted
+    db.close()  # done writing, release the connection
+
+    # Return the task exactly as it now exists in the database, id included -
+    # same 201 + task shape as Assignment 1's response.
+    return {"id": new_id, "title": task.title, "done": False}
